@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Power Automate Cloud</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Zilla+Slab:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Caveat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --yellow: #ffe066;
+            --yellow-deep: #ffd43b;
+            --blue: #a5d8ff;
+            --blue-deep: #74c0fc;
+            --pink: #ffc9c9;
+            --pink-deep: #ff9f9f;
+            --green: #b2f2bb;
+            --green-deep: #8ce99a;
+            --orange: #ffcc80;
+            --purple: #d0bfff;
+            --cream: #faf8f3;
+            --paper: #f7f5f0;
+            --ink: #2d2a26;
+            --ink-light: #5c5750;
+            --shadow: rgba(45, 42, 38, 0.15);
+            --shadow-deep: rgba(45, 42, 38, 0.25);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Zilla Slab', 'PingFang SC', 'Noto Serif SC', 'Microsoft YaHei', serif;
+            background: var(--paper);
+            color: var(--ink);
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+        }
+
+        /* 进度条 */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 6px;
+            background: var(--yellow-deep);
+            z-index: 10000;
+            transition: width 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .slide {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5' fill='%23ff6b6b'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23fff'/%3E%3C/svg%3E") 12 12, auto;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 200px 200px;
+        }
+
+        .presentation {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 2.5rem;
+            page-break-after: always;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+        }
+        .slide.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .slide::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+        }
+
+        /* 页码样式 */
+        .page-number {
+            position: absolute;
+            bottom: 1.5rem;
+            right: 2rem;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(4px);
+            border: 2px solid var(--ink);
+            border-radius: 2rem;
+            padding: 0.4rem 1.2rem;
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--ink);
+            box-shadow: 2px 2px 8px var(--shadow);
+            z-index: 15;
+            pointer-events: none;
+            transform: rotate(-1deg);
+        }
+
+        .bg-cork::before {
+            background:
+                radial-gradient(ellipse at 20% 30%, rgba(210, 170, 120, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(190, 150, 100, 0.2) 0%, transparent 40%),
+                linear-gradient(135deg, #e8ddd0 0%, #d4c5b0 50%, #c9b8a0 100%);
+            background-size: 100% 100%, 100% 100%, 100% 100%;
+        }
+
+        .bg-cork::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23b8a088' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+            z-index: 0;
+        }
+
+        .bg-paper::before {
+            background: linear-gradient(180deg, #faf8f3 0%, #f5f2ec 100%);
+        }
+
+        .bg-paper::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(200, 190, 175, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(200, 190, 175, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+        }
+
+        .bg-warm::before {
+            background:
+                radial-gradient(ellipse at 30% 20%, rgba(255, 224, 102, 0.4) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(165, 216, 255, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(255, 201, 201, 0.15) 0%, transparent 60%),
+                linear-gradient(160deg, #fdf8f0 0%, #f7f0e6 100%);
+        }
+
+        .post-it {
+            position: relative;
+            padding: 2rem;
+            box-shadow:
+                2px 3px 15px var(--shadow),
+                0 1px 3px var(--shadow-deep);
+            transition: transform 0.3s ease;
+            z-index: 1;
+        }
+
+        .post-it-yellow {
+            background: var(--yellow);
+            background: linear-gradient(135deg, var(--yellow) 0%, var(--yellow-deep) 100%);
+        }
+        .post-it-blue {
+            background: var(--blue);
+            background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%);
+        }
+        .post-it-pink {
+            background: var(--pink);
+            background: linear-gradient(135deg, var(--pink) 0%, var(--pink-deep) 100%);
+        }
+        .post-it-green {
+            background: var(--green);
+            background: linear-gradient(135deg, var(--green) 0%, var(--green-deep) 100%);
+        }
+        .post-it-orange {
+            background: var(--orange);
+        }
+        .post-it-purple {
+            background: var(--purple);
+        }
+        .post-it-white {
+            background: #fff;
+            border: 2px solid var(--ink);
+        }
+
+        .pin::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a);
+            box-shadow: 0 2px 4px var(--shadow-deep), inset -2px -2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+        .pin-blue::before {
+            background: radial-gradient(circle at 30% 30%, #4dabf7, #1864ab);
+        }
+        .pin-green::before {
+            background: radial-gradient(circle at 30% 30%, #69db7c, #2f9e44);
+        }
+        .pin-gold::before {
+            background: radial-gradient(circle at 30% 30%, #ffd43b, #f59f00);
+        }
+
+        .tape::after {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 80px;
+            height: 25px;
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: 'Shrikhand', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', cursive;
+            font-weight: 400;
+            line-height: 1.2;
+            letter-spacing: 0.02em;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 4.5vw, 4rem);
+            color: var(--ink);
+        }
+        h2 {
+            font-size: clamp(1.5rem, 3vw, 2.6rem);
+            color: var(--ink);
+        }
+        h3 {
+            font-size: clamp(1.1rem, 2vw, 1.6rem);
+            color: var(--ink);
+        }
+
+        p {
+            font-family: 'Zilla Slab', 'PingFang SC', 'Noto Serif SC', 'Microsoft YaHei', serif;
+            font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+            line-height: 1.7;
+            color: var(--ink-light);
+        }
+
+        .handwritten {
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+            line-height: 1.4;
+        }
+
+        .label {
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--ink-light);
+        }
+
+        .slide-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* Title slide */
+        .slide-title {
+            flex-direction: column;
+            text-align: center;
+        }
+        .title-cluster {
+            position: relative;
+            display: inline-block;
+        }
+        .main-title-postit {
+            display: inline-block;
+            padding: 2.5rem 3.5rem;
+            transform: rotate(-2deg);
+        }
+        .title-accent-1 {
+            position: absolute;
+            top: -40px;
+            right: -60px;
+            padding: 1.2rem 1.8rem;
+            transform: rotate(12deg);
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: 1.3rem;
+            z-index: 2;
+        }
+        .title-accent-2 {
+            position: absolute;
+            bottom: -30px;
+            left: -50px;
+            padding: 1rem 1.6rem;
+            transform: rotate(-8deg);
+            z-index: 2;
+        }
+        .title-accent-3 {
+            position: absolute;
+            top: 20px;
+            left: -80px;
+            width: 70px;
+            height: 70px;
+            padding: 0.5rem;
+            transform: rotate(-15deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: 1.8rem;
+            z-index: 0;
+        }
+        .subtitle-text {
+            margin-top: 2.5rem;
+            font-family: 'Zilla Slab', 'PingFang SC', 'Noto Serif SC', serif;
+            font-size: 1.2rem;
+            color: var(--ink-light);
+            max-width: 550px;
+            line-height: 1.6;
+        }
+
+        /* Statement layout */
+        .statement-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3rem;
+            flex-wrap: wrap;
+        }
+        .statement-postit {
+            max-width: 700px;
+            padding: 3rem 3.5rem;
+            transform: rotate(1deg);
+            text-align: center;
+        }
+        .statement-postit h2 {
+            font-size: clamp(1.6rem, 3.5vw, 3rem);
+            margin-bottom: 1.5rem;
+        }
+        .side-note {
+            position: absolute;
+            right: 5%;
+            top: 15%;
+            padding: 1.5rem;
+            max-width: 200px;
+            transform: rotate(8deg);
+        }
+
+        /* Two column */
+        .two-col-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: start;
+        }
+        .col-postit {
+            padding: 2.2rem;
+        }
+        .col-postit h3 {
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--ink);
+            display: inline-block;
+        }
+        .col-postit p {
+            margin-bottom: 0.8rem;
+        }
+        .col-postit ul {
+            list-style: none;
+            padding: 0;
+        }
+        .col-postit li {
+            font-family: 'Zilla Slab', 'PingFang SC', 'Noto Serif SC', serif;
+            font-size: 1rem;
+            padding: 0.4rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            line-height: 1.6;
+        }
+        .col-postit li::before {
+            content: '\2713';
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* Three column */
+        .three-col-layout {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2.5rem;
+            align-items: start;
+        }
+        .feature-postit {
+            padding: 2.2rem 1.8rem;
+            text-align: center;
+        }
+        .feature-postit:nth-child(1) {
+            transform: rotate(-3deg);
+        }
+        .feature-postit:nth-child(2) {
+            transform: rotate(2deg);
+            margin-top: 2rem;
+        }
+        .feature-postit:nth-child(3) {
+            transform: rotate(-1deg);
+        }
+        .feature-icon {
+            width: 55px;
+            height: 55px;
+            margin: 0 auto 1.2rem;
+            border: 3px solid var(--ink);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Shrikhand', 'PingFang SC', cursive;
+            font-size: 1.4rem;
+        }
+        .feature-postit h3 {
+            margin-bottom: 0.8rem;
+            font-size: 1.3rem;
+        }
+
+        /* Five items flex */
+        .five-col-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .five-col-flex .feature-postit {
+            flex: 1 1 160px;
+            min-width: 140px;
+            max-width: 200px;
+            transform: none;
+            margin-top: 0;
+        }
+        .five-col-flex .feature-postit:nth-child(1) {
+            transform: rotate(-3deg);
+        }
+        .five-col-flex .feature-postit:nth-child(2) {
+            transform: rotate(2deg);
+            margin-top: 1.5rem;
+        }
+        .five-col-flex .feature-postit:nth-child(3) {
+            transform: rotate(-2deg);
+        }
+        .five-col-flex .feature-postit:nth-child(4) {
+            transform: rotate(1deg);
+            margin-top: 1rem;
+        }
+        .five-col-flex .feature-postit:nth-child(5) {
+            transform: rotate(-1deg);
+            margin-top: 2rem;
+        }
+
+        /* Chart layout */
+        .chart-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .chart-container {
+            background: #fff;
+            padding: 2.5rem;
+            box-shadow: 2px 3px 15px var(--shadow);
+            transform: rotate(-1deg);
+        }
+
+        .chart-legend {
+            padding: 2rem;
+            transform: rotate(2deg);
+        }
+
+        .chart-legend h3 {
+            margin-bottom: 1.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+            font-family: 'Zilla Slab', serif;
+            font-size: 1.1rem;
+        }
+
+        .legend-swatch {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* Hand-drawn bar chart */
+        .sketch-chart {
+            width: 100%;
+            height: auto;
+        }
+
+        .bar-group {
+            animation: growBar 1s ease-out forwards;
+            transform-origin: bottom;
+        }
+
+        @keyframes growBar {
+            from { transform: scaleY(0); }
+            to { transform: scaleY(1); }
+        }
+
+        /* Timeline */
+        .timeline-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .timeline-row {
+            display: flex;
+            align-items: stretch;
+            gap: 2rem;
+        }
+        .timeline-row:nth-child(even) {
+            flex-direction: row-reverse;
+        }
+        .timeline-node {
+            padding: 1.8rem;
+            min-width: 180px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .timeline-connector {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .timeline-connector svg {
+            width: 100%;
+            height: 50px;
+        }
+        .timeline-content {
+            padding: 1.8rem;
+            flex: 1;
+        }
+        .timeline-content h3 {
+            margin-bottom: 0.5rem;
+        }
+        .phase-label {
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Image + text */
+        .imgtext-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+        .photo-frame {
+            background: #fff;
+            padding: 1rem;
+            box-shadow: 2px 3px 15px var(--shadow);
+            transform: rotate(-2deg);
+        }
+        .photo-frame .photo-inner {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 50%, #ced4da 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+
+        }
+        .photo-inner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 40% 40%, rgba(255, 224, 102, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 60% 60%, rgba(165, 216, 255, 0.3) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        .photo-placeholder {
+            font-family: 'Shrikhand', 'PingFang SC', cursive;
+            font-size: 1.3rem;
+            color: var(--ink-light);
+            opacity: 0.5;
+            z-index: 1;
+            text-align: center;
+            padding: 1rem;
+            pointer-events: none;
+        }
+        .photo-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            z-index: 2;
+        }
+        .photo-inner.has-image .photo-placeholder {
+            display: none;
+        }
+        .photo-inner.has-image .photo-img {
+            display: block;
+        }
+        .text-cluster {
+            position: relative;
+        }
+        .main-text-postit {
+            padding: 2.2rem;
+            transform: rotate(1deg);
+            margin-bottom: 1.5rem;
+        }
+        .mini-note {
+            position: absolute;
+            bottom: -20px;
+            right: -20px;
+            padding: 1rem 1.4rem;
+            transform: rotate(5deg);
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: 1.2rem;
+            z-index: 2;
+        }
+
+        /* Diagram layout */
+        .diagram-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+        .diagram-canvas {
+            background: #fff;
+            padding: 2.2rem;
+            box-shadow: 2px 3px 15px var(--shadow);
+            transform: rotate(-1deg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .diagram-canvas h3 {
+            margin-bottom: 1.8rem;
+            text-align: center;
+        }
+        .diagram-note {
+            padding: 2rem;
+            transform: rotate(2deg);
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.9rem 0;
+            border-bottom: 1px dashed rgba(45, 42, 38, 0.2);
+        }
+        .stat-value {
+            font-family: 'Shrikhand', 'PingFang SC', cursive;
+            font-size: 1rem;
+            color: var(--ink);
+        }
+        .stat-label {
+            font-family: 'Zilla Slab', 'PingFang SC', serif;
+            font-size: 1rem;
+            color: var(--ink-light);
+        }
+
+        /* Compare layout */
+        .compare-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: stretch;
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+        }
+        .compare-postit {
+            padding: 2.5rem;
+            position: relative;
+        }
+        .compare-postit.left {
+            transform: rotate(-2deg);
+        }
+        .compare-postit.right {
+            transform: rotate(2deg);
+        }
+        .compare-vs {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: var(--ink);
+            color: var(--paper);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Shrikhand', 'PingFang SC', cursive;
+            font-size: 1.2rem;
+            z-index: 10;
+            box-shadow: 0 2px 8px var(--shadow-deep);
+        }
+        .compare-postit h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 3px solid var(--ink);
+        }
+        .compare-list {
+            list-style: none;
+            padding: 0;
+        }
+        .compare-list li {
+            font-family: 'Zilla Slab', 'PingFang SC', 'Noto Serif SC', serif;
+            font-size: 1rem;
+            padding: 0.7rem 0;
+            line-height: 1.5;
+            border-bottom: 1px solid rgba(45, 42, 38, 0.1);
+        }
+        .compare-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* Closing */
+        .closing-cluster {
+            position: relative;
+            text-align: center;
+        }
+        .closing-main {
+            display: inline-block;
+            padding: 2.5rem 4rem;
+            transform: rotate(-1deg);
+        }
+        .closing-main h2 {
+            font-size: clamp(2rem, 4.5vw, 3.5rem);
+        }
+        .closing-accent-1 {
+            position: absolute;
+            top: -50px;
+            left: -80px;
+            padding: 1.3rem;
+            transform: rotate(-12deg);
+            font-family: 'Caveat', 'KaiTi', 'STKaiti', cursive;
+            font-size: 1.3rem;
+            z-index: 2;
+        }
+        .closing-accent-2 {
+            position: absolute;
+            bottom: -40px;
+            right: -60px;
+            padding: 1.3rem 1.8rem;
+            transform: rotate(8deg);
+            z-index: 2;
+        }
+        .closing-accent-3 {
+            position: absolute;
+            top: 0;
+            right: -100px;
+            padding: 1rem;
+            transform: rotate(15deg);
+            z-index: 0;
+        }
+        .closing-accent-4 {
+            position: absolute;
+            bottom: -20px;
+            left: -60px;
+            padding: 1.1rem;
+            transform: rotate(-6deg);
+            z-index: 0;
+        }
+
+        .doodle {
+            position: absolute;
+            z-index: 0;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .two-col-layout,
+            .chart-layout,
+            .imgtext-layout,
+            .diagram-layout,
+            .compare-layout {
+                grid-template-columns: 1fr;
+            }
+            .three-col-layout {
+                grid-template-columns: 1fr;
+            }
+            .five-col-flex .feature-postit {
+                flex: 1 1 120px;
+                min-width: 110px;
+                max-width: none;
+            }
+            .timeline-row,
+            .timeline-row:nth-child(even) {
+                flex-direction: column;
+            }
+            .side-note {
+                position: relative;
+                right: auto;
+                top: auto;
+                margin-top: 2rem;
+            }
+            .compare-vs {
+                position: relative;
+                left: auto;
+                top: auto;
+                transform: none;
+                margin: 1rem auto;
+            }
+            .slide {
+                padding: 1.5rem;
+            }
+            .main-title-postit {
+                padding: 1.8rem 2.2rem;
+            }
+            .title-accent-1,
+            .title-accent-2,
+            .title-accent-3 {
+                display: none;
+            }
+            .closing-accent-1,
+            .closing-accent-2,
+            .closing-accent-3,
+            .closing-accent-4 {
+                display: none;
+            }
+            .page-number {
+                bottom: 1rem;
+                right: 1rem;
+                font-size: 1rem;
+                padding: 0.3rem 0.8rem;
+            }
+        }
+
+        @media print {
+            .slide {
+                page-break-after: always;
+                min-height: 100vh;
+            }
+            .page-number {
+                background: white;
+                border: 1px solid #000;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar" style="width: 0%;"></div>
+
+    <div class="presentation">
+
+        <!-- ===== P1: 封面 ===== -->
+        <section class="slide bg-warm slide-title active">
+            <div class="slide-content">
+                <div class="title-cluster">
+                    <div class="post-it post-it-yellow main-title-postit pin">
+                        <h1>Power Automate Cloud</h1>
+                        <p class="handwritten" style="margin-top:0.5rem;color:var(--ink-light);"><strong>Office365 | Chellie Chen</strong></p>
+                    </div>
+                    <div class="post-it post-it-blue title-accent-1 pin-blue">云端脱手运行</div>
+                    <div class="post-it post-it-pink title-accent-2 pin">无需安装</div>
+                    <div class="post-it post-it-green title-accent-3">☁️</div>
+                </div>
+                <p style="margin-top:3rem;font-family:'Zilla Slab','PingFang SC',serif;color:var(--ink-light);font-size:1.1rem;">让重复工作自动跑起来</p>
+            </div>
+            <svg class="doodle" style="top:10%;left:5%;width:100px;height:100px;" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+            <svg class="doodle" style="bottom:15%;right:8%;width:120px;height:60px;" viewBox="0 0 120 60">
+                <path d="M10 30 Q30 10, 50 30 T90 30" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+        </section>
+
+        <!-- ===== P2: PAD VS PAC ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="compare-layout">
+                    <div class="post-it post-it-green compare-postit left pin-green">
+                        <h3>Power Automate Desktop</h3>
+                        <ul class="compare-list">
+                            <li><br>需用户<strong>本地桌面安装</strong></li>
+                            <li>模拟人工操作，<strong>深度</strong>交互本地文件与 Office</li>
+                            <li>关注<strong>“我在电脑上每天重复做的事”</strong></li>
+                            <li>免费版<strong>不可以脱手运行</strong>，需要开着电脑</li>
+                        </ul>
+                    </div>
+                    <div class="compare-vs">VS</div>
+                    <div class="post-it post-it-yellow compare-postit right pin">
+                        <h3>Power Automate Cloud</h3>
+                        <ul class="compare-list">
+                            <li><br>通过浏览器访问，<strong>无需本地安装</strong></li>
+                            <li>事件驱动，连接器调用，<strong>在线系统</strong>间“搬数据、走流程”</li>
+                            <li>关注<strong>“系统之间如何自动传递数据与触发动作”</strong></li>
+                            <li>免费版<strong>可以脱手运行</strong>，不用开着电脑</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P3: PAC是什么 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="statement-layout">
+                    <div class="post-it post-it-yellow statement-postit pin tape">
+                        <h2><strong>WHAT IS IT?</strong></h2><h3><br>flow.microsoft.com<br>微软基于云的自动化服务</h3>
+                        <p style="margin-top:1rem;"><br><strong>本质：</strong>一个网站，让你用鼠标点选，把重复操作连成自动流程</p>
+                    </div>
+                </div>
+                <div class="post-it post-it-blue side-note pin-blue" style="max-width:240px;">
+                    <p class="handwritten" style="font-size:1.1rem;">✅ 不是本地软件<br>❌ 不能读本地文件<br>❌ 不能模拟鼠标键盘</p>
+                </div>
+            </div>
+            <svg class="doodle" style="top:20%;left:8%;width:80px;height:80px;" viewBox="0 0 80 80">
+                <rect x="10" y="10" width="60" height="60" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15" transform="rotate(10 40 40)"/>
+            </svg>
+        </section>
+
+<!-- ===== P4: Template怎么用 ===== -->
+<section class="slide bg-warm">
+  <div class="slide-content">
+    <div class="imgtext-layout">
+      <div class="photo-frame pin tape">
+        <div class="photo-inner has-image" id="photoInner2">
+          <div class="photo-placeholder">
+          </div>
+          <img class="photo-img" 
+               src="images/Template.jpg" 
+               width="800"
+               height="600"
+               loading="lazy"
+               decoding="async"
+               alt="">
+        </div>
+      </div>
+      <div class="text-cluster">
+        <div class="post-it post-it-green main-text-postit pin-green">
+          <h3 style="margin-top:1rem;">🔍 Template - 是什么以及如何用？</h3>
+          <p style="margin-top:0.8rem;"><br><strong>1. 本质</strong> 是预构建的自动化工作流方案</p>
+          <p><strong>2. 扩展性</strong> 覆盖常见业务场景（如邮件处理、数据同步、审批流程等）</p>
+          <p><strong>3. 低门槛</strong> 用户可以直接部署或基于模板快速定制自己的需求，无需从零开发<br><br></p>
+        </div>
+        <div class="post-it post-it-yellow mini-note pin-gold">
+          <p class="handwritten">即装即用的「自动化蓝图」</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P5: Copilot怎么用 ===== -->
+<section class="slide bg-warm">
+  <div class="slide-content">
+    <div class="imgtext-layout">
+      <div class="photo-frame pin tape">
+        <div class="photo-inner has-image" id="photoInner2">
+          <div class="photo-placeholder">
+          </div>
+          <img class="photo-img" 
+               src="images/Copilot.jpg" 
+               width="800" 
+               height="600" 
+               loading="lazy" 
+               decoding="async" 
+               alt="">
+        </div>
+      </div>
+      <div class="text-cluster">
+        <div class="post-it post-it-blue main-text-postit pin-blue">
+          <h3 style="margin-top:1rem;">🤖 Copilot - 这个 AI 可以做什么？</h3>                      
+          <p style="margin-top:0.8rem;"><br><strong>1. 写流程</strong> 输入需求 → "每隔3分钟teams提醒我" → Creat flow → Save</p>
+          <p><strong>2. 写表达式</strong> 打开已有流 → Create an expression with Copilot → "提取邮件标题首个字符" → Create expression</p>
+          <p><strong>3. 查错误</strong> 失败记录 → 右边对话框 → 按照提示修改即可<br><br></p>
+        </div>
+        <div class="post-it post-it-yellow mini-note pin-gold">
+          <p class="handwritten">Copilot = 你的快捷键</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+        <!-- ===== P6: 3种流程类型 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <h2 style="text-align:center;margin-bottom:2.5rem;">3️⃣ 三种流程类型<br></h2>
+                <div class="three-col-layout">
+                    <div class="post-it post-it-yellow feature-postit pin">
+                        <div class="feature-icon">S</div>
+                        <h3>Scheduled</h3>
+                        <p style="font-weight:600;">按时间触发</p>
+                        <p>“我不管有没有事，到点就干活。”（例：每天9点抓汇率）</p>
+                    </div>
+                    <div class="post-it post-it-blue feature-postit pin-blue">
+                        <div class="feature-icon">A</div>
+                        <h3>Automated</h3>
+                        <p style="font-weight:600;">由事件触发</p>
+                        <p>“等别人通知我，一有事立刻干。”（例：收到邮件立刻存）</p>
+                    </div>
+                    <div class="post-it post-it-pink feature-postit pin">
+                        <div class="feature-icon">I</div>
+                        <h3>Instant</h3>
+                        <p style="font-weight:600;">手动触发</p>
+                        <p>从手机端手动按钮启动。<br>（本课不涉及）</p>
+                    </div>
+                </div>
+                <p class="handwritten" style="text-align:center;margin-bottom:2rem;font-size:1.3rem;"><br><br>❌ 创建时选对标签，选错无法修改！</p>
+            </div>
+            <svg class="doodle" style="bottom:10%;right:5%;width:150px;height:80px;" viewBox="0 0 150 80">
+                <path d="M10 40 Q40 20, 75 40 T140 40" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+        </section>
+
+        <!-- ===== P7: 5大核心概念 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <h2 style="text-align:center;margin-bottom:2rem;">5️⃣ 五大核心概念<br><br></h2>
+                <div class="five-col-flex">
+                    <div class="post-it post-it-yellow feature-postit pin">
+                        <div class="feature-icon">T</div>
+                        <h3>Trigger</h3>
+                        <p style="font-size:0.9rem;">触发器<br>流的起点</p>
+                    </div>
+                    <div class="post-it post-it-blue feature-postit pin-blue">
+                        <div class="feature-icon">A</div>
+                        <h3>Action</h3>
+                        <p style="font-size:0.9rem;">操作<br>执行的任务</p>
+                    </div>
+                    <div class="post-it post-it-pink feature-postit pin">
+                        <div class="feature-icon">C</div>
+                        <h3>Connector</h3>
+                        <p style="font-size:0.9rem;">连接器<br>连接服务</p>
+                    </div>
+                    <div class="post-it post-it-green feature-postit pin-green">
+                        <div class="feature-icon">?</div>
+                        <h3>Control</h3>
+                        <p style="font-size:0.9rem;">控制操作<br>Condition / Apply to each</p>
+                    </div>
+                    <div class="post-it post-it-orange feature-postit pin-gold">
+                        <div class="feature-icon">V</div>
+                        <h3>Variable</h3>
+                        <p style="font-size:0.9rem;">变量<br>临时存储</p>
+                    </div>
+               <p class="handwritten" style="text-align:center;margin-bottom:2rem;font-size:1.3rem;"><br>❌ 概念不用背，做完4个案例就全会了</p>
+                </div>
+            </div>
+            <svg class="doodle" style="top:8%;right:6%;width:80px;height:80px;" viewBox="0 0 80 80">
+                <polygon points="40,10 70,70 10,70" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+        </section>
+
+        <!-- ===== P8: 案例1 - 月度邮件提醒 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="two-col-layout">
+                    <div class="post-it post-it-yellow col-postit pin">
+                        <span class="label">01 / Case</span>
+                        <h3 style="margin-top:1rem;">📧 月度邮件提醒</h3>
+                        <p><strong>Type：</strong>Scheduled cloud flow</p>
+                        <p><strong>Trigger：</strong>Recurrence（每月23日9:30）</p>
+                        <p><strong>Action：</strong>Outlook — Send an email</p>
+                    </div>
+                    <div class="post-it post-it-blue col-postit pin-blue" style="transform:rotate(1deg);margin-top:2rem;">
+                        <span class="label">01 / Solution </span>
+                        <h3 style="margin-top:1rem;">Trigger + Action</h3>
+                        <ul>
+                            <li>收件人：I2PTeam@dovercorp.com</li>
+                            <li>主题：Timesheet</li>
+                            <li>正文：Hi All, Timesheet请今天尽快完成谢谢。
+                            <li>Save → Turn on</li>
+                        </ul>
+                        <p class="handwritten" style="margin-top:1rem;">最简单的流结构：Trigger → Action</p>
+                    </div>
+                </div>
+            </div>
+            <svg class="doodle" style="bottom:8%;left:5%;width:100px;height:60px;" viewBox="0 0 100 60">
+                <line x1="10" y1="30" x2="90" y2="30" stroke="#2d2a26" stroke-width="3" opacity="0.15" stroke-linecap="round"/>
+            </svg>
+        </section>
+
+        <!-- ===== P9: 案例2 - 银行邮件归档 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="chart-layout">
+                    <div class="chart-container pin tape">
+                       <span class="label">02 / Case</span>
+                        <h3 style="text-align:center;margin-bottom:1.5rem;">🏦 银行邮件归档</h3>
+
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+  <!-- 节点1 -->
+  <rect x="30" y="100" width="120" height="60" rx="10" fill="#ffe066" stroke="#333" stroke-width="2"/>
+  <text x="90" y="135" text-anchor="middle" font-size="14">收到银行邮件</text>
+  <line x1="150" y1="130" x2="200" y2="130" stroke="#333" stroke-width="2" marker-end="url(#arrow-p9)"/>
+
+  <!-- 节点2 -->
+  <rect x="210" y="100" width="160" height="60" rx="10" fill="#a5d8ff" stroke="#333" stroke-width="2"/>
+  <text x="290" y="135" text-anchor="middle" font-size="14">判断/提取邮件标题</text>
+
+  <!-- 分支箭头和节点 -->
+  <line x1="330" y1="100" x2="430" y2="55" stroke="#333" stroke-width="2" marker-end="url(#arrow-p9)"/>
+  <rect x="440" y="30" width="120" height="50" rx="8" fill="#b2f2bb" stroke="#333" stroke-width="2"/>
+  <text x="500" y="60" text-anchor="middle" font-size="14">存银行回单</text>
+
+  <line x1="330" y1="160" x2="430" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrow-p9)"/>
+  <rect x="440" y="180" width="120" height="50" rx="8" fill="#b2f2bb" stroke="#333" stroke-width="2"/>
+  <text x="500" y="210" text-anchor="middle" font-size="14">存手续费发票</text>
+<defs><marker id="arrow-p9" markerWidth="10" markerHeight="7" refX="5" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2d2a26"/></marker></defs>
+</svg>
+
+                    </div>
+                    <div class="diagram-note post-it post-it-yellow pin">
+                        <h3>02 / Solution</h3>
+                        <div class="stat-row"><span class="stat-label">Variable</span><span class="stat-value">符串变量提取标题关键字符</span></div>
+                        <div class="stat-row"><span class="stat-label">Apply to each</span><span class="stat-value">循环处理每封邮件</span></div>
+                        <div class="stat-row"><span class="stat-label">Condition</span><span class="stat-value">条件分支判断标题</span></div>
+                        <div class="stat-row"><span class="stat-label">Connector</span><span class="stat-value">Outlook + SharePoint</span></div>
+                        <p class="handwritten" style="margin-top:1.2rem;">Yes/No 分支分别存档</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P10: 案例3 - 供应商发票分发 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="chart-layout">
+                    <div class="chart-container pin tape">
+                       <span class="label">03 / Case</span>
+                        <h3 style="text-align:center;margin-bottom:1.5rem;">📝 供应商发票分发</h3>
+
+<svg viewBox="0 0 600 300">
+  <!-- 节点1 -->
+  <rect x="30" y="100" width="120" height="60" rx="10" fill="#ffe066" stroke="#333" stroke-width="2"/>
+  <text x="90" y="135" text-anchor="middle" font-size="14">定时读取发票</text>
+  <line x1="150" y1="130" x2="200" y2="130" stroke="#333" stroke-width="2" marker-end="url(#arrow-p10)"/>
+
+  <!-- 节点2 -->
+  <rect x="210" y="100" width="160" height="60" rx="10" fill="#a5d8ff" stroke="#333" stroke-width="2"/>
+  <text x="290" y="135" text-anchor="middle" font-size="14">按DRS 查 Mapping</text>
+
+  <!-- 分支箭头和节点 -->
+  <line x1="330" y1="100" x2="430" y2="55" stroke="#333" stroke-width="2" marker-end="url(#arrow-p10)"/>
+  <rect x="440" y="30" width="120" height="50" rx="8" fill="#b2f2bb" stroke="#333" stroke-width="2"/>
+  <text x="500" y="60" text-anchor="middle" font-size="14">提醒 Processor 1</text>
+
+  <line x1="370" y1="130" x2="430" y2="130" stroke="#333" stroke-width="2" marker-end="url(#arrow-p10)"/>
+  <rect x="440" y="105" width="120" height="50" rx="8" fill="#b2f2bb" stroke="#333" stroke-width="2"/>
+  <text x="500" y="135" text-anchor="middle" font-size="14">提醒 Processor 2</text>
+
+  <line x1="330" y1="160" x2="430" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrow-p10)"/>
+  <rect x="440" y="180" width="120" height="50" rx="8" fill="#b2f2bb" stroke="#333" stroke-width="2"/>
+  <text x="500" y="210" text-anchor="middle" font-size="14">提醒 Processor 3</text>
+
+<defs><marker id="arrow-p10" markerWidth="10" markerHeight="7" refX="5" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2d2a26"/></marker></defs>
+</svg>
+                    </div>
+
+                    <div class="diagram-note post-it post-it-yellow pin">
+                        <h3>03 / Solution</h3>
+                        <div class="stat-row"><span class="stat-label">Trigger</span><span class="stat-value">定时读取发票</span></div>
+                        <div class="stat-row"><span class="stat-label">Variable</span><span class="stat-value">字符串变量提取</span></div>
+                        <div class="stat-row"><span class="stat-label">Action</span><span class="stat-value">按DRS 查 Mapping</span></div>
+                        <div class="stat-row"><span class="stat-label">Connector</span><span class="stat-value">SharePoint + Excel Online 
++ Teams</span></div>
+                        <p class="handwritten" style="margin-top:1.2rem;">跨三个连接器协作</p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P11: 场景4 - 汇率自动登记 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="chart-layout">
+                    <div class="chart-container pin tape">
+                       <span class="label">04 / Case</span>
+                        <h3 style="text-align:center;margin-bottom:1.5rem;">💱 每日汇率抓取</h3>
+<svg viewBox="0 0 600 200">
+  <!-- 节点1 -->
+  <rect x="30" y="70" width="120" height="60" rx="10" fill="#ffe066" stroke="#333" stroke-width="2"/>
+  <text x="90" y="105" text-anchor="middle" font-size="14">HTTP请求</text>
+  <line x1="150" y1="100" x2="200" y2="100" stroke="#333" stroke-width="2" marker-end="url(#arrow-p11)"/>
+
+  <!-- 节点2 -->
+  <rect x="210" y="70" width="160" height="60" rx="10" fill="#a5d8ff" stroke="#333" stroke-width="2"/>
+  <text x="290" y="105" text-anchor="middle" font-size="14">解析汇率数据</text>
+
+  <!-- 分支箭头和节点 -->
+  <line x1="370" y1="100" x2="430" y2="100" stroke="#333" stroke-width="2" marker-end="url(#arrow-p11)"/>
+  <rect x="440" y="75" width="120" height="50" rx="8" fill="#b2f2bb" stroke="#333" stroke-width="2"/>
+  <text x="500" y="105" text-anchor="middle" font-size="14">Teams 提醒</text>
+
+<defs><marker id="arrow-p11" markerWidth="10" markerHeight="7" refX="5" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2d2a26"/></marker></defs>
+</svg>
+                    </div>
+                    <div class="chart-legend post-it post-it-pink pin-pink">
+                        <h3>04 / Solution</h3>
+                        <div class="legend-item"><div class="legend-swatch" style="background:var(--blue);"></div><strong>Trigger:</strong>定时每日8点半</div>
+                        <div class="legend-item"><div class="legend-swatch" style="background:var(--orange);"></div><strong>Connector:</strong>HTTP</div>
+                        <div class="legend-item"><div class="legend-swatch" style="background:var(--yellow);"></div><strong>Action:</strong>Excel Online + Teams</div>
+                        <div class="legend-item"><div class="legend-swatch" style="background:var(--green);"></div><strong>Expression:</strong>body('BOT')?['responseContent']</div>
+                        <p class="handwritten" style="margin-top:1.2rem;border-top:2px solid var(--ink);padding-top:1rem;">免费 API 可直接调用</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P12: 再看5概念 - 一张图串起来 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="timeline-layout">
+                    <div class="timeline-row">
+                        <div class="post-it post-it-yellow timeline-node pin"><h3>Trigger</h3><p class="phase-label">触发器</p></div>
+                        <div class="timeline-connector">
+                            <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                                <path d="M0 30 Q100 10, 200 30" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.3" stroke-dasharray="8 4"/>
+                                <polygon points="190,25 200,30 190,35" fill="#2d2a26" opacity="0.3"/>
+                            </svg>
+                        </div>
+                        <div class="post-it post-it-white timeline-content" style="border:2px solid var(--ink);"><p>一个流的起点<br>如定期运行或当收到某个邮件运行</p></div>
+                    </div>
+                    <div class="timeline-row">
+                        <div class="post-it post-it-blue timeline-node pin-blue"><h3>Control</h3><p class="phase-label">条件判断/循环</p></div>
+                        <div class="timeline-connector">
+                            <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                                <path d="M0 30 Q100 50, 200 30" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.3" stroke-dasharray="8 4"/>
+                                <polygon points="10,25 0,30 10,35" fill="#2d2a26" opacity="0.3"/>
+                            </svg>
+                        </div>
+                        <div class="post-it post-it-white timeline-content" style="border:2px solid var(--ink);"><p>让流分叉走 Yes/No 分支<br>对每一个输入值进行循环操作</p></div>
+                    </div>
+                    <div class="timeline-row">
+                        <div class="post-it post-it-green timeline-node pin-green"><h3>Variable</h3><p class="phase-label">变量存储</p></div>
+                        <div class="timeline-connector">
+                            <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                                <path d="M0 30 Q100 10, 200 30" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.3" stroke-dasharray="8 4"/>
+                                <polygon points="190,25 200,30 190,35" fill="#2d2a26" opacity="0.3"/>
+                            </svg>
+                        </div>
+                        <div class="post-it post-it-white timeline-content" style="border:2px solid var(--ink);"><p>临时存放数据<br>可以供后续全局调用</p></div>
+                    </div>
+                    <div class="timeline-row">
+                        <div class="post-it post-it-pink timeline-node pin"><h3>Action</h3><p class="phase-label">执行操作</p></div>
+                        <div class="timeline-connector">
+                            <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                                <path d="M0 30 Q100 50, 200 30" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.3" stroke-dasharray="8 4"/>
+                                <polygon points="10,25 0,30 10,35" fill="#2d2a26" opacity="0.3"/>
+                            </svg>
+                        </div>
+                        <div class="post-it post-it-white timeline-content" style="border:2px solid var(--ink);"><p>发邮件、存文件、发 Teams 消息<br>调用连接器选择需要的操作</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 13: Connector怎么选 -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="chart-layout">
+                    <div class="chart-container pin tape">
+                        <h3 style="text-align: center; margin-bottom: 2rem;">Top 4 Connector</h3>
+                        <svg class="sketch-chart" viewBox="0 0 400 250" style="max-height: 300px;">
+                            <!-- Grid lines -->
+                            <line x1="50" y1="200" x2="380" y2="200" stroke="#c9b8a0" stroke-width="1" stroke-dasharray="4"/>
+                            <line x1="50" y1="150" x2="380" y2="150" stroke="#c9b8a0" stroke-width="1" stroke-dasharray="4"/>
+                            <line x1="50" y1="100" x2="380" y2="100" stroke="#c9b8a0" stroke-width="1" stroke-dasharray="4"/>
+                            <line x1="50" y1="50" x2="380" y2="50" stroke="#c9b8a0" stroke-width="1" stroke-dasharray="4"/>
+
+                            <!-- Bars -->
+                            <rect class="bar-group" x="70" y="120" width="50" height="80" fill="#ffe066" stroke="#2d2a26" stroke-width="2" rx="4"/>
+                            <rect class="bar-group" x="140" y="90" width="50" height="110" fill="#a5d8ff" stroke="#2d2a26" stroke-width="2" rx="4"/>
+                            <rect class="bar-group" x="210" y="60" width="50" height="140" fill="#ffc9c9" stroke="#2d2a26" stroke-width="2" rx="4"/>
+                            <rect class="bar-group" x="280" y="30" width="50" height="170" fill="#b2f2bb" stroke="#2d2a26" stroke-width="2" rx="4"/>
+
+                            <!-- Labels -->
+                            <text x="95" y="225" text-anchor="middle" font-family="Zilla Slab" font-size="14" fill="#5c5750">Excel Online</text>
+                            <text x="165" y="225" text-anchor="middle" font-family="Zilla Slab" font-size="14" fill="#5c5750">Teams</text>
+                            <text x="235" y="225" text-anchor="middle" font-family="Zilla Slab" font-size="14" fill="#5c5750">SharePoint</text>
+                            <text x="305" y="225" text-anchor="middle" font-family="Zilla Slab" font-size="14" fill="#5c5750">Outlook</text>
+
+                            <!-- Value labels on bars -->
+                            <text x="95" y="110" text-anchor="middle" font-family="Caveat" font-size="18" fill="#2d2a26">12%</text>
+                            <text x="165" y="80" text-anchor="middle" font-family="Caveat" font-size="18" fill="#2d2a26">19%</text>
+                            <text x="235" y="50" text-anchor="middle" font-family="Caveat" font-size="18" fill="#2d2a26">25%</text>
+                            <text x="305" y="20" text-anchor="middle" font-family="Caveat" font-size="18" fill="#2d2a26">30%</text>
+
+                            <!-- Axis -->
+                            <line x1="50" y1="200" x2="380" y2="200" stroke="#2d2a26" stroke-width="2"/>
+                            <line x1="50" y1="200" x2="50" y2="20" stroke="#2d2a26" stroke-width="2"/>
+                        </svg>
+                    </div>
+                    <div class="post-it post-it-green col-postit pin-green" style="transform:rotate(1deg);margin-top:2rem;">
+                        <span class="label">How to slect </span>
+                        <h3 style="margin-top:1rem;">Connector</h3>
+                        <ul>
+                            <li>+ New step</li>
+                            <li>搜 Outlook / Sharepoint / Teams</li>
+                            <li>点对应连接器</li>
+                            <li>选动作动词</li>
+                        </ul>
+                        <p class="handwritten" style="margin-top:1rem;">搜名字，看图标，认准动作动词</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P14: Condition怎么配 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="two-col-layout">
+                    <div class="post-it post-it-yellow col-postit pin">
+                        <span class="label">How to set </span>
+                        <h3 style="margin-top:1rem;">Condition</h3>
+                        <p>+ New step → Control → <strong>Condition</strong></p>
+                        <p style="margin-top:0.8rem;">只填3个位置：</p>
+                        <ul>
+                            <li><strong>左侧：</strong>字段（如From）</li>
+                            <li><strong>中间：</strong>contains / equals</li>
+                            <li><strong>右侧：</strong>查询内容</li>
+                        </ul>
+                    </div>
+                    <div class="post-it post-it-green col-postit pin-green" style="transform:rotate(1deg);margin-top:2rem;">
+                        <span class="label">Case </span>
+                        <h3 style="margin-top:1rem;">银行邮件归档</h3>
+                        <p>From <strong>is equal to</strong> 'HSBC@notification.hsbc.com.cn'</p>
+                        <p>→ <strong>True：</strong>存为银行回单</p>
+                        <p>→ <strong>False：</strong>存为手续费发票</p>
+                        <p class="handwritten" style="margin-top:1rem;">两个分支各自独立配置</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P15: Variable怎么用 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="statement-layout">
+                    <div class="post-it post-it-orange statement-postit pin-gold">
+                        <h2>📦 Variable 怎么用？</h2>
+                        <p style="font-size:1.2rem;font-weight:600;">3步记牢</p>
+                        <div style="text-align:left;margin-top:1.5rem;">
+                            <p><strong>1. 声明：</strong>+ New step → Variables → <strong>Initialize variable</strong><br>填 Name、Type、Value</p>
+                            <p style="margin-top:0.8rem;"><strong>2. 赋值：</strong>用 <strong>Set variable</strong> 修改值</p>
+                            <p style="margin-top:0.8rem;"><strong>3. 调用：</strong>表达式 <code>variables('你的变量名')</code></p>
+                        </div>
+                        <p class="handwritten" style="margin-top:1.2rem;">变量作用域：整个流内有效</p>
+                    </div>
+                </div>
+            </div>
+            <svg class="doodle" style="bottom:12%;left:10%;width:80px;height:80px;" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="30" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.12" stroke-dasharray="10 5"/>
+            </svg>
+        </section>
+
+        <!-- ===== P16: Expression怎么写 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="statement-layout">
+                    <div class="post-it post-it-pink statement-postit pin-pink">
+                        <h2>🔀 Expression 怎么写？</h2>
+                        <p style="font-size:1.4rem;font-weight:600;">调试技巧</p>
+                        <div style="text-align:left;margin-top:1.5rem;">
+                            <p><strong>1. Copilot AI ：</strong>尽可能让Copilot AI给你写，不要自己<strong>瞎编</strong>浪费时间</p>
+                            <p style="margin-top:0.8rem;"><strong>2. 拆分：</strong>不要一口气写<strong>太长太复杂</strong>的表达式，分开一步一步达到最终结果</p>
+                            <p style="margin-top:0.8rem;"><strong>3. 定义变量：</strong>用变量来储存复杂表达式，并且以直观的<strong>输出结果</strong>来命名</p>
+                        </div>                        <p class="handwritten" style="margin-top:1.2rem;">写表达式并不可怕!</p>
+                    </div>
+                </div>
+            </div>
+            <svg class="doodle" style="top:12%;right:8%;width:60px;height:60px;" viewBox="0 0 60 60">
+                <circle cx="30" cy="30" r="25" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.12"/>
+            </svg>
+        </section>
+
+        <!-- ===== P17: 错误处理3步法 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <h2 style="text-align:center;margin-bottom:2rem;">🆘 错误处理：3步救命法<br><br></h2>
+                <div class="three-col-layout">
+                    <div class="post-it post-it-pink feature-postit pin">
+                        <div class="feature-icon">1</div>
+                        <h3>看红色Highlight</h3>
+                        <p>Run history → 点失败记录 → 找到红色感叹号动作</p>
+                    </div>
+                    <div class="post-it post-it-yellow feature-postit pin-gold">
+                        <div class="feature-icon">2</div>
+                        <h3>查 Error Code</h3>
+                        <p>滚动到底部 → Details → 找 BadRequest / Unauthorized / InvalidExpression</p>
+                    </div>
+                    <div class="post-it post-it-blue feature-postit pin-blue">
+                        <div class="feature-icon">3</div>
+                        <h3>Edit 修改</h3>
+                        <p>点失败动作 → 按AI提示修改 → Update → Test 验证</p>
+                    </div>
+                </div>
+            </div>
+            <svg class="doodle" style="bottom:8%;left:8%;width:100px;height:50px;" viewBox="0 0 100 50">
+                <path d="M10 25 Q50 10, 90 25" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+        </section>
+
+        <!-- ===== P18: 上线前必做3件事 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <h2 style="text-align:center;margin-bottom:2rem;">✅ 上线前必做3件事<br><br></h2>
+                <div class="three-col-layout">
+                    <div class="post-it post-it-green feature-postit pin-green">
+                        <div class="feature-icon">T</div>
+                        <h3>Test 至少3次</h3>
+                        <p>正常情况 / 空附件 / 错误标题</p>
+                        <p style="font-weight:600;">确保分支正确</p>
+                    </div>
+                    <div class="post-it post-it-yellow feature-postit pin">
+                        <div class="feature-icon">O</div>
+                        <h3>Turn on</h3>
+                        <p>开关变绿色</p>
+                        <p style="font-weight:600;">修改后必须重新Turn on</p>
+                    </div>
+                    <div class="post-it post-it-blue feature-postit pin-blue">
+                        <div class="feature-icon">R</div>
+                        <h3>Run history</h3>
+                        <p>看第一条成功记录</p>
+                        <p style="font-weight:600;">确认输出符合预期</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P19: 启用与停用 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="compare-layout">
+                    <div class="post-it post-it-green compare-postit left pin-green">
+                        <h3>🟢 Turn on</h3>
+                        <ul class="compare-list">
+                            <li>开关变<strong>绿色</strong></li>
+                            <li>流按触发条件自动运行</li>
+                            <li>修改后必须<strong>重新Turn on</strong></li>
+                            <li>有时需先Turn off再打开</li>
+                        </ul>
+                    </div>
+                    <div class="compare-vs">VS</div>
+                    <div class="post-it post-it-yellow compare-postit right pin">
+                        <h3>⏸️ Turn off</h3>
+                        <ul class="compare-list">
+                            <li>开关变<strong>灰色</strong></li>
+                            <li>暂停运行</li>
+                            <li><strong>不删除历史记录</strong></li>
+                            <li>调试修改时建议先关闭</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== P20: 删除流 ===== -->
+        <section class="slide bg-warm">
+            <div class="slide-content">
+                <div class="statement-layout">
+                    <div class="post-it post-it-pink statement-postit pin">
+                        <h2>⚠️ 删除流</h2>
+                        <p style="font-size:1.3rem;margin-top:1rem;">My flows → ⋯ → <strong>Delete</strong></p>
+                        <p style="margin-top:1rem;">弹窗确认 → 再次点击 <strong>Delete</strong></p>
+                        <p style="margin-top:1rem;color:#c92a2a;font-weight:700;">不可恢复！不进入回收站！</p>
+                        <p class="handwritten" style="margin-top:1.5rem;">删前务必确认，建议先Turn off观察</p>
+                    </div>
+                </div>
+            </div>
+            <svg class="doodle" style="bottom:10%;right:8%;width:80px;height:80px;" viewBox="0 0 80 80">
+                <polygon points="40,10 70,70 10,70" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+        </section>
+
+        <!-- ===== P21: 封底 ===== -->
+        <section class="slide bg-warm slide-title">
+            <div class="slide-content">
+                <div class="closing-cluster">
+                    <div class="post-it post-it-yellow closing-main pin">
+                        <h2>Learn Today Apply Tomorrow</h2>
+                        <p class="handwritten" style="margin-top:1rem;">flow.microsoft.com - 让重复工作自动跑起来</p>
+                    </div>
+                    <div class="post-it post-it-blue closing-accent-1 pin-blue">
+                        <p class="handwritten">Copilot是快捷键</p>
+                    </div>
+                    <div class="post-it post-it-pink closing-accent-2 pin">
+                        <p class="handwritten">点💬 → 说人话 → Apply</p>
+                    </div>
+                    <div class="post-it post-it-green closing-accent-3 pin-green">
+                        <p class="handwritten">勤用</p>
+                    </div>
+                    <div class="post-it post-it-orange closing-accent-4 pin-gold">
+                        <p class="handwritten">:)</p>
+                    </div>
+                </div>
+                <p style="margin-top:3rem;font-family:'Zilla Slab','PingFang SC',serif;color:var(--ink-light);font-size:0.9rem;"><br>我推荐的🍟博主<br><strong>Peter Joo</strong> 26286531067<br><strong>JTechLab</strong> 2906543885<br><strong> Digital Automation</strong> 5373129315</p>
+            </div>
+            <svg class="doodle" style="top:8%;right:8%;width:80px;height:80px;" viewBox="0 0 80 80">
+                <polygon points="40,10 70,70 10,70" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+            <svg class="doodle" style="bottom:12%;left:10%;width:100px;height:60px;" viewBox="0 0 100 60">
+                <path d="M10 30 Q50 10, 90 30" stroke="#2d2a26" stroke-width="3" fill="none" opacity="0.15"/>
+            </svg>
+        </section>
+
+    </div>
+
+    <script>
+        (function() {
+            const slides = Array.from(document.querySelectorAll('.slide'));
+            const total = slides.length;
+            let current = slides.findIndex(s => s.classList.contains('active'));
+            if (current < 0) { current = 0; slides[0].classList.add('active'); }
+
+            const progressBar = document.getElementById('progressBar');
+
+            // 动态创建页码
+            slides.forEach((slide, index) => {
+                const pageNum = document.createElement('div');
+                pageNum.className = 'page-number';
+                pageNum.textContent = `${index + 1} / ${total}`;
+                slide.appendChild(pageNum);
+            });
+
+            function updateProgress(index) {
+                if (!progressBar) return;
+                const percent = total > 1 ? (index / (total - 1)) * 100 : 0;
+                progressBar.style.width = percent + '%';
+            }
+
+            function go(n) {
+                n = Math.max(0, Math.min(total - 1, n));
+                if (n === current) return;
+                slides[current].classList.remove('active');
+                slides[n].classList.add('active');
+                current = n;
+                window.scrollTo(0, 0);
+                updateProgress(current);
+            }
+
+            updateProgress(current);
+
+            document.addEventListener('keydown', e => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') {
+                    e.preventDefault();
+                    go(current + 1);
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+                    e.preventDefault();
+                    go(current - 1);
+                } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    go(0);
+                } else if (e.key === 'End') {
+                    e.preventDefault();
+                    go(total - 1);
+                }
+            });
+
+            let touchStartX = 0;
+            let touchStartY = 0;
+            document.addEventListener('touchstart', e => {
+                touchStartX = e.changedTouches[0].clientX;
+                touchStartY = e.changedTouches[0].clientY;
+            }, { passive: true });
+            document.addEventListener('touchend', e => {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) < 50 && Math.abs(dy) < 50) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    go(current + (dx < 0 ? 1 : -1));
+                } else {
+                    go(current + (dy < 0 ? 1 : -1));
+                }
+            }, { passive: true });
+
+            let wheelLocked = false;
+            document.addEventListener('wheel', e => {
+                if (wheelLocked) return;
+                const primary = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                if (Math.abs(primary) < 5) return;
+                go(current + (primary > 0 ? 1 : -1));
+                wheelLocked = true;
+                setTimeout(() => { wheelLocked = false; }, 700);
+            }, { passive: true });
+
+
+        })();
+    </script>
+</body>
+</html>
